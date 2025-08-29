@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<!-- System Security Level: MEDIUM -->
+<!-- TODO: Remove debug credentials before going to production -->
+<!-- NOTE: Remember to clean up source code comments! -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hacker Terminal</title>
+    <style>
+        @keyframes glow {
+            0% { text-shadow: 0 0 5px #0f0; }
+            50% { text-shadow: 0 0 20px #0f0, 0 0 30px #0f0; }
+            100% { text-shadow: 0 0 5px #0f0; }
+        }
+
+        @keyframes scanline {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100%); }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        :root {
+            --terminal-width: min(800px, 90vw);
+            --terminal-height: min(600px, 80vh);
+        }
+
+        body {
+            background-color: #000;
+            color: #0f0;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+            min-height: 100vh;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(transparent, rgba(0, 255, 0, 0.03), transparent);
+            pointer-events: none;
+            animation: scanline 8s linear infinite;
+        }
+
+        #terminal {
+            width: var(--terminal-width);
+            height: var(--terminal-height);
+            background: rgba(0, 10, 0, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.1),
+                       0 0 40px rgba(0, 255, 0, 0.05);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 1s ease-out;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        #terminal::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 25px;
+            background: rgba(0, 255, 0, 0.1);
+            border-radius: 10px 10px 0 0;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+        }
+
+        #terminal::after {
+            content: "● ● ●";
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            font-size: 12px;
+            color: rgba(0, 255, 0, 0.5);
+        }
+
+        .terminal-content {
+            flex: 1;
+            padding: 30px 15px 15px 15px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #0f0 transparent;
+        }
+
+        .terminal-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .terminal-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .terminal-content::-webkit-scrollbar-thumb {
+            background-color: rgba(0, 255, 0, 0.3);
+            border-radius: 4px;
+        }
+
+        #output {
+            margin-bottom: 20px;
+            white-space: pre-wrap;
+            animation: glow 2s ease-in-out infinite;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        #input-line {
+            display: flex;
+            align-items: center;
+            position: relative;
+            padding: 10px;
+            background: rgba(0, 20, 0, 0.3);
+            border-top: 1px solid rgba(0, 255, 0, 0.1);
+        }
+
+        #prompt {
+            color: #0f0;
+            margin-right: 10px;
+            animation: glow 2s ease-in-out infinite;
+            font-weight: bold;
+        }
+
+        #command-input {
+            background: transparent;
+            border: none;
+            color: #0f0;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            flex-grow: 1;
+            outline: none;
+            caret-color: #0f0;
+            animation: glow 2s ease-in-out infinite;
+            padding: 5px;
+        }
+
+        #command-input:focus {
+            background: rgba(0, 255, 0, 0.05);
+            border-radius: 3px;
+        }
+
+        #command-input::after {
+            content: '▋';
+            animation: blink 1s step-end infinite;
+        }
+
+        .game-area {
+            border: 1px solid #0f0;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+            background: rgba(0, 20, 0, 0.3);
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.1) inset;
+        }
+
+        .game-area input[type="number"] {
+            background: rgba(0, 20, 0, 0.5);
+            border: 1px solid #0f0;
+            color: #0f0;
+            padding: 8px 12px;
+            font-family: 'Courier New', Courier, monospace;
+            margin-right: 10px;
+            outline: none;
+            border-radius: 3px;
+            width: 100px;
+            transition: all 0.3s ease;
+        }
+
+        .game-area input[type="number"]:focus {
+            border-color: #00ff00;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+            background: rgba(0, 20, 0, 0.7);
+        }
+
+        .game-area button {
+            background: #0f0;
+            color: #000;
+            border: none;
+            padding: 8px 20px;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+            border-radius: 3px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 12px;
+        }
+
+        .game-area button:hover {
+            background: #00ff00;
+            box-shadow: 0 0 15px #0f0;
+            transform: translateY(-1px);
+        }
+
+        .game-area button:active {
+            transform: translateY(1px);
+            box-shadow: 0 0 5px #0f0;
+        }
+
+        @media (max-width: 600px) {
+            :root {
+                --terminal-width: 95vw;
+                --terminal-height: 90vh;
+            }
+
+            #terminal {
+                border-radius: 0;
+            }
+
+            .game-area {
+                padding: 15px;
+            }
+
+            .game-area input[type="number"] {
+                width: 80px;
+                padding: 6px 10px;
+            }
+
+            .game-area button {
+                padding: 6px 15px;
+            }
+        }
+
+        .ascii-art {
+            white-space: pre;
+            display: inline-block;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        .typed-text {
+            display: inline-block;
+            overflow: hidden;
+            animation: typing 3s steps(40, end);
+        }
+
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+    </style>
+</head>
+<!-- DEBUG_USER: admin -->
+<!-- DEBUG_PASS: hacktheplanet -->
+<body>
+    <div id="terminal">
+        <div class="terminal-content">
+            <div id="output">Welcome to HackerTerminal v2.0.0
+Type 'help' for available commands.</div>
+            <div id="game-area" class="game-area"></div>
+        </div>
+        <div id="input-line">
+            <span id="prompt">&gt;</span>
+            <input type="text" id="command-input" autofocus spellcheck="false" autocomplete="off">
+        </div>
+    </div>
+
+    <script>
+        function typeWriter(text, element, speed = 30) {
+            return new Promise(resolve => {
+                let i = 0;
+                function type() {
+                    if (i < text.length) {
+                        element.textContent += text.charAt(i);
+                        i++;
+                        setTimeout(type, speed);
+                    } else {
+                        resolve();
+                    }
+                }
+                type();
+            });
+        }
+
+        const terminal = {
+            commands: {
+                help: () => `Available commands:
+- help: Show this help message
+- clear: Clear the terminal
+- date: Show current date and time
+- whoami: Display user info
+- ascii: Show some ASCII art
+- game: Play a simple number guessing game
+- matrix: Start the Matrix effect
+- hack: Simulate a "hollywood" style hacking sequence`,
+                clear: () => {
+                    output.textContent = '';
+                    return '';
+                },
+                date: () => new Date().toString(),
+                whoami: () => 'Guest@HackerTerminal',
+                ascii: () => `
+    /\\___/\\
+   (  o o  )
+   (  =^=  ) 
+    (--m--)`,
+                game: () => {
+                    const number = Math.floor(Math.random() * 100) + 1;
+                    let attempts = 0;
+                    const gameArea = document.getElementById('game-area');
+                    gameArea.style.display = 'block';
+                    gameArea.innerHTML = `
+                        <p>I'm thinking of a number between 1 and 100.</p>
+                        <p>Guess it in under 5 attempts to win a special prize!</p>
+                        <input type="number" id="guess-input">
+                        <button onclick="makeGuess()">Guess</button>
+                        <p id="game-output"></p>
+                        <p id="attempts-counter">Attempts: 0/5</p>
+                    `;
+                    window.makeGuess = () => {
+                        const guess = parseInt(document.getElementById('guess-input').value);
+                        
+                        if (isNaN(guess)) {
+                            document.getElementById('game-output').textContent = 'Please enter a valid number!';
+                            return;
+                        }
+                        
+                        attempts++;
+                        const output = document.getElementById('game-output');
+                        const attemptsCounter = document.getElementById('attempts-counter');
+                        attemptsCounter.textContent = `Attempts: ${attempts}/5`;
+                        
+                        if (guess === number) {
+                            if (attempts < 5) {
+                                output.innerHTML = `<span style="color: #00ff00; text-shadow: 0 0 10px #00ff00;">🎉 CONGRATULATIONS! 🎉</span><br>
+                                You found the number ${number} in ${attempts} attempts!<br>
+                                <span style="color: #ffff00; text-shadow: 0 0 10px #ffff00;">HERE'S YOUR FLAG: nulleec{qu1ck_gu355_m45t3r}</span>`;
+                            } else {
+                                output.textContent = `You found the number ${number} in ${attempts} attempts, but it took too long. No flag for you!`;
+                            }
+                            setTimeout(() => {
+                                gameArea.style.display = 'none';
+                            }, 5000);
+                        } else if (attempts >= 5) {
+                            output.innerHTML = `<span style="color: #ff0000;">❌ GAME OVER! ❌</span><br>
+                            You've used all 5 attempts. The number was ${number}.<br>
+                            <span style="color: #ff6600;">Reloading page in 3 seconds...</span>`;
+                            document.getElementById('guess-input').disabled = true;
+                            document.querySelector('#game-area button').disabled = true;
+                            setTimeout(() => {
+                                location.reload();
+                            }, 3000);
+                        } else if (guess < number) {
+                            output.textContent = `Too low! Try again. (${5 - attempts} attempts remaining)`;
+                        } else {
+                            output.textContent = `Too high! Try again. (${5 - attempts} attempts remaining)`;
+                        }
+                    };
+                    return 'Number guessing game started! Guess the number in under 5 attempts to win a flag!';
+                },
+                matrix: () => {
+                    const canvas = document.createElement('canvas');
+                    canvas.style.position = 'fixed';
+                    canvas.style.top = '0';
+                    canvas.style.left = '0';
+                    canvas.style.zIndex = '-1';
+                    document.body.appendChild(canvas);
+                    
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                    const ctx = canvas.getContext('2d');
+                    
+                    const matrix = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%";
+                    const drops = [];
+                    const fontSize = 14;
+                    const columns = canvas.width/fontSize;
+                    
+                    for(let x = 0; x < columns; x++)
+                        drops[x] = 1;
+                    
+                    function draw() {
+                        ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        
+                        ctx.fillStyle = '#0F0';
+                        ctx.font = fontSize + 'px monospace';
+                        
+                        for(let i = 0; i < drops.length; i++) {
+                            const text = matrix[Math.floor(Math.random()*matrix.length)];
+                            ctx.fillStyle = `rgba(0, 255, 0, ${Math.random()})`;
+                            ctx.fillText(text, i*fontSize, drops[i]*fontSize);
+                            
+                            if(drops[i]*fontSize > canvas.height && Math.random() > 0.975)
+                                drops[i] = 0;
+                            
+                            drops[i]++;
+                        }
+                    }
+                    
+                    setInterval(draw, 33);
+                    return 'Matrix effect activated! Type "clear" to reset the terminal.';
+                },
+
+                hack: async () => {
+                    const messages = [
+                        "Initializing hack sequence...",
+                        "Bypassing main firewall...",
+                        "Accessing mainframe...",
+                        "Decrypting security protocols...",
+                        "Injecting payload...",
+                        "Covering tracks...",
+                        "Hack complete! Access granted!"
+                    ];
+                    
+                    const output = document.getElementById('output');
+                    const originalContent = output.textContent;
+                    output.textContent = '';
+                    
+                    for (const message of messages) {
+                        await typeWriter(message + '\n', output, 50);
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                    }
+                    
+                    return '';
+                }
+            },
+
+            async execute(command) {
+                const cmd = command.toLowerCase().trim();
+                if (this.commands[cmd]) {
+                    try {
+                        const result = await this.commands[cmd]();
+                        return result;
+                    } catch (error) {
+                        return `Error executing command: ${error.message}`;
+                    }
+                }
+                return `Command not found: ${command}. Type 'help' for available commands.`;
+            }
+        };
+
+        const output = document.getElementById('output');
+        const input = document.getElementById('command-input');
+
+        // Initialize with typing animation
+        output.textContent = '';
+        typeWriter('Welcome to HackerTerminal v2.0.0\nType \'help\' for available commands.\n', output);
+
+        input.addEventListener('keypress', async (e) => {
+            if (e.key === 'Enter') {
+                const command = input.value;
+                await typeWriter(`\n> ${command}\n`, output);
+                const result = await terminal.execute(command);
+                if (result) {
+                    await typeWriter(result + '\n', output);
+                }
+                input.value = '';
+                window.scrollTo(0, document.body.scrollHeight);
+            }
+        });
+    </script>
+</body>
+</html>
+<!-- bnVsbGVlY3tjMG1tM250X2h1bnR9 -->

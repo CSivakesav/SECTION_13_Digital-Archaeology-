@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /classified.html
+Disallow: /admin-login.html
+
+# Security through obscurity is never enough
+# But sometimes interesting things are hidden in plain sight
+# Flag location: /classified.html
+# Secure admin panel: /admin-login.html

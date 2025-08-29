@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Access Granted - Classified Information</title>
+    <style>
+        @keyframes confetti {
+            0% { transform: translateY(0) rotateZ(0); opacity: 1; }
+            100% { transform: translateY(100vh) rotateZ(720deg); opacity: 0; }
+        }
+
+        @keyframes celebrate {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background-color: #0f0;
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+            animation: confetti 4s ease-out infinite;
+        }
+
+        body {
+            background-color: #000;
+            color: #0f0;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        #matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .classified-container {
+            max-width: 800px;
+            padding: 30px;
+            background: rgba(0, 20, 0, 0.3);
+            border: 2px solid #0f0;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes glitch {
+            0% {
+                transform: translate(0);
+            }
+            20% {
+                transform: translate(-2px, 2px);
+            }
+            40% {
+                transform: translate(-2px, -2px);
+            }
+            60% {
+                transform: translate(2px, 2px);
+            }
+            80% {
+                transform: translate(2px, -2px);
+            }
+            100% {
+                transform: translate(0);
+            }
+        }
+
+        @keyframes scanline {
+            0% {
+                transform: translateY(-100%);
+            }
+            100% {
+                transform: translateY(100%);
+            }
+        }
+
+        .classified-container::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(transparent, rgba(0, 255, 0, 0.05), transparent);
+            animation: scanline 4s linear infinite;
+            pointer-events: none;
+        }
+
+        .glitch-text {
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: glitch 0.5s infinite;
+            text-shadow: 0 0 5px #0f0;
+        }
+
+        .flag-container {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px dashed #0f0;
+            background: rgba(0, 20, 0, 0.5);
+            font-family: monospace;
+        }
+
+        .ascii-art {
+            white-space: pre;
+            font-family: monospace;
+            margin: 20px 0;
+            color: #0f0;
+            text-shadow: 0 0 5px #0f0;
+        }
+
+        .warning {
+            color: #ff0000;
+            text-shadow: 0 0 5px #ff0000;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .back-button {
+            display: inline-block;
+            background: rgba(0, 255, 0, 0.1);
+            color: #0f0;
+            border: 1px solid #0f0;
+            padding: 10px 20px;
+            text-decoration: none;
+            font-family: 'Courier New', Courier, monospace;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 14px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .back-button:hover {
+            background: rgba(0, 255, 0, 0.2);
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .back-button:active {
+            transform: translateY(0);
+        }
+
+        .back-button::before {
+            content: "<<";
+            margin-right: 10px;
+            display: inline-block;
+            animation: blink 1s step-end infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="classified-container">
+        <div class="glitch-text">Top Secret - Classified Information</div>
+        
+        <div class="ascii-art">
+ /$$$$$$$$ /$$        /$$$$$$   /$$$$$$        /$$$$$$$$ /$$$$$$  /$$   /$$ /$$   /$$ /$$$$$$$ 
+| $$_____/| $$       /$$__  $$ /$$__  $$      | $$_____//$$__  $$| $$  | $$| $$$ | $$| $$__  $$
+| $$      | $$      | $$  \ $$| $$  \__/      | $$     | $$  \ $$| $$  | $$| $$$$| $$| $$  \ $$
+| $$$$$   | $$      | $$$$$$$$| $$ /$$$$      | $$$$$  | $$  | $$| $$  | $$| $$ $$ $$| $$  | $$
+| $$__/   | $$      | $$__  $$| $$|_  $$      | $$__/  | $$  | $$| $$  | $$| $$  $$$$| $$  | $$
+| $$      | $$      | $$  | $$| $$  \ $$      | $$     | $$  | $$| $$  | $$| $$\  $$$| $$  | $$
+| $$      | $$$$$$$$| $$  | $$|  $$$$$$/      | $$     |  $$$$$$/|  $$$$$$/| $$ \  $$| $$$$$$$/
+|__/      |________/|__/  |__/ \______/       |__/      \______/  \______/ |__/  \__/|_______/                                                                                     
+        </div>
+
+        <div class="warning">⚠ WARNING: UNAUTHORIZED ACCESS DETECTED ⚠</div>
+        
+        <p>Congratulations on finding this hidden page! Here's your first flag:</p>
+        
+        <div class="flag-container">
+            nulleec{r0b0t5_c4nt_k33p_s3cr3t5}
+        </div>
+
+        <p>Remember:</p>
+        <ul>
+            <li>This page doesn't exist</li>
+            <li>You were never here</li>
+            <li>Sometimes the best hiding spots are in plain sight</li>
+        </ul>
+
+        <div class="ascii-art">
+        .-------------------.
+        | SECURITY BREACH!! |
+        '-------------------'
+        </div>
+
+        <a href="index.html" class="back-button">Return to Terminal</a>
+    </div>
+
+    <script>
+        // Matrix Rain Effect
+        const canvas = document.createElement('canvas');
+        canvas.id = 'matrix-bg';
+        document.body.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const matrix = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%FLAG{";
+        const fontSize = 14;
+        const columns = canvas.width/fontSize;
+        const drops = [];
+
+        for(let x = 0; x < columns; x++) {
+            drops[x] = 1;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px monospace';
+            
+            for(let i = 0; i < drops.length; i++) {
+                const text = matrix[Math.floor(Math.random()*matrix.length)];
+                ctx.fillStyle = `rgba(0, 255, 0, ${Math.random()})`;
+                ctx.fillText(text, i*fontSize, drops[i]*fontSize);
+                
+                if(drops[i]*fontSize > canvas.height && Math.random() > 0.975)
+                    drops[i] = 0;
+                
+                drops[i]++;
+            }
+        }
+
+        // Confetti Effect
+        function createConfetti() {
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random() * window.innerWidth + 'px';
+            confetti.style.animationDuration = (Math.random() * 3 + 2) + 's';
+            confetti.style.opacity = Math.random();
+            confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+            
+            // Random colors for confetti
+            const colors = ['#0f0', '#00ff00', '#90EE90', '#98FB98', '#00FA9A'];
+            confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            document.body.appendChild(confetti);
+            
+            // Remove confetti after animation
+            setTimeout(() => {
+                confetti.remove();
+            }, 4000);
+        }
+
+        // Start animations
+        setInterval(drawMatrix, 33);
+        setInterval(createConfetti, 300);
+
+        // Glitch effects
+        setInterval(() => {
+            const container = document.querySelector('.classified-container');
+            container.style.transform = `translate(${Math.random() * 2 - 1}px, ${Math.random() * 2 - 1}px)`;
+            setTimeout(() => {
+                container.style.transform = 'translate(0, 0)';
+            }, 50);
+        }, 2000);
+
+        // Make flag container celebrate
+        const flagContainer = document.querySelector('.flag-container');
+        flagContainer.style.animation = 'celebrate 2s ease-in-out infinite';
+        
+        // Resize handler for matrix
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>

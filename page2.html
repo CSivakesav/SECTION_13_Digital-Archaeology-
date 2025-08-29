@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Section 13 — Audio Stego (Web Audio API)</title>
+  <style>
+    body { background:#0b0f10; color:#c8facc; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; padding: 2rem; }
+    h1 { color:#8aff8a; margin-bottom: .25rem; }
+    .sub { color:#6ee36e; margin-top:0; opacity:.8 }
+    label { display:block; margin:.5rem 0 .25rem; color:#9af49a }
+    input, select, button, textarea { width:100%; box-sizing:border-box; padding:.6rem .8rem; border-radius:.75rem; background:#0d1416; border:1px solid #17352f; color:#c8facc; outline:none }
+    input:focus, textarea:focus, select:focus { border-color:#27d59f; box-shadow:0 0 0 3px rgba(39,213,159,.12) }
+    .row { display:grid; grid-template-columns: 1fr 1fr; gap:1rem }
+    .card { background:#0d1315; border:1px solid #152325; border-radius:1rem; padding:1rem; box-shadow: 0 10px 30px rgba(0,0,0,.25) }
+    .muted { opacity:.75; font-size:.95rem }
+    .btn { background:#12b886; border:1px solid #0ea774; color:#031f18; font-weight:700; cursor:pointer }
+    .btn:hover { filter:brightness(1.08) }
+    .grid-3 { display:grid; grid-template-columns: repeat(3, 1fr); gap:.75rem }
+    code, .mono { font-family: inherit; background:#081012; padding:.15rem .35rem; border-radius:.35rem; border:1px solid #133236 }
+    a { color:#7df9c6 }
+    hr { border:none; height:1px; background:linear-gradient(90deg, transparent, #1d3b30, transparent); margin:1rem 0 }
+    .back-button { position: fixed; top: 20px; right: 20px; background: rgba(0, 20, 0, 0.8); border: 2px solid #0f0; color: #0f0; padding: 10px 20px; font-family: 'Courier New', Courier, monospace; font-size: 14px; border-radius: 5px; cursor: pointer; text-decoration: none; text-transform: uppercase; transition: all 0.3s ease; z-index: 1001; box-shadow: 0 0 10px rgba(0, 255, 0, 0.2); }
+    .back-button:hover { background: rgba(0, 40, 0, 0.9); box-shadow: 0 0 20px rgba(0, 255, 0, 0.5); transform: scale(1.05); }
+  </style>
+</head>
+<body>
+  <a href="index.html" class="back-button">← Back to Terminal</a>
+  
+  <h1>Section 13 — Audio Steganography</h1>
+  <p class="sub">FSK-based flag embedding via the <span class="mono">Web Audio API</span>. Generate a WAV where bits are encoded as frequency shifts (Bell-202 style). Players must open in Audacity Spectrogram to recover the flag.</p>
+
+  <div class="card">
+    <label for="flag">Flag to embed</label>
+    <input id="flag" value="nulleec{aud10_st3g0}" />
+
+    <div class="row">
+      <div>
+        <label for="sampleRate">Sample rate</label>
+        <select id="sampleRate">
+          <option value="44100" selected>44100 Hz</option>
+          <option value="48000">48000 Hz</option>
+        </select>
+      </div>
+      <div>
+        <label for="bitDuration">Bit duration (ms)</label>
+        <input id="bitDuration" type="number" value="60" min="20" max="300" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="f0">Frequency for bit 0 (Hz)</label>
+        <input id="f0" type="number" value="1200" />
+      </div>
+      <div>
+        <label for="f1">Frequency for bit 1 (Hz)</label>
+        <input id="f1" type="number" value="2200" />
+      </div>
+    </div>
+
+    <div class="grid-3" style="margin-top:.75rem">
+      <button id="btnPlay" class="btn">▶️ Generate & Play</button>
+      <button id="btnWav" class="btn">💾 Export WAV</button>
+      <button id="btnNoise" class="btn" title="Adds light noise to mask pure tones">🌀 Add cover noise</button>
+    </div>
+
+    <p class="muted" style="margin-top:.75rem">
+      Tip for decoding: In Audacity, import the WAV → click the track name → <em>Spectrogram</em>. Set <strong>Window Size</strong> 2048–4096, <strong>Max Frequency</strong> ≥ 4000 Hz, and <strong>Contrast</strong> high. You should see two horizontal bands around <span class="mono">f0</span>/<span class="mono">f1</span> that flip per bit. Convert bitstream (MSB-first) to ASCII.
+    </p>
+  </div>
+
+  <hr/>
+
+  <div class="card">
+    <h3 style="margin:.25rem 0 .5rem">How it works</h3>
+    <ol class="muted">
+      <li>We prepend a preamble <span class="mono">S13|</span> and a 1-byte length to the message to help alignment.</li>
+      <li>Each bit is emitted for a fixed duration using an OscillatorNode with frequency <span class="mono">f0</span> or <span class="mono">f1</span>.</li>
+      <li>An <span class="mono">OfflineAudioContext</span> renders the whole signal buffer headlessly.</li>
+      <li>We serialize the PCM to a downloadable <span class="mono">.wav</span> (16‑bit PCM, mono).</li>
+    </ol>
+    <p class="muted">Optional: use the <em>Add cover noise</em> button to mix a very low-amplitude noise bed so the spectrogram looks more natural.</p>
+  </div>
+
+<script>
+// === Utils ===
+function textToBytes(str){
+  const enc = new TextEncoder();
+  return enc.encode(str);
+}
+
+function bytesToBits(bytes){
+  const bits = [];
+  for (let b of bytes){
+    for (let i=7;i>=0;i--){ // MSB-first for clarity
+      bits.push( (b>>i) & 1 );
+    }
+  }
+  return bits;
+}
+
+function intersperse(array, value, interval){
+  const out = [];
+  for (let i=0;i<array.length;i++){
+    out.push(array[i]);
+    if ((i+1)%interval===0 && i!==array.length-1) out.push(value);
+  }
+  return out;
+}
+
+// Build WAV from Float32 PCM [-1,1)
+function floatTo16BitPCM(float32Array){
+  const buffer = new ArrayBuffer(float32Array.length * 2);
+  const view = new DataView(buffer);
+  let offset = 0;
+  for (let i=0; i<float32Array.length; i++, offset+=2){
+    let s = Math.max(-1, Math.min(1, float32Array[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return new Uint8Array(buffer);
+}
+
+function writeWav(samples, sampleRate){
+  const pcm = floatTo16BitPCM(samples);
+  const numChannels = 1;
+  const byteRate = sampleRate * numChannels * 2;
+  const blockAlign = numChannels * 2;
+  const dataSize = pcm.length;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+  let off = 0;
+  function wStr(s){ for (let i=0;i<s.length;i++) view.setUint8(off++, s.charCodeAt(i)); }
+  function w32(v){ view.setUint32(off, v, true); off+=4; }
+  function w16(v){ view.setUint16(off, v, true); off+=2; }
+
+  // RIFF header
+  wStr('RIFF');
+  w32(36 + dataSize);
+  wStr('WAVE');
+
+  // fmt chunk
+  wStr('fmt ');
+  w32(16); // PCM
+  w16(1);  // linear PCM
+  w16(numChannels);
+  w32(sampleRate);
+  w32(byteRate);
+  w16(blockAlign);
+  w16(16); // bits per sample
+
+  // data chunk
+  wStr('data');
+  w32(dataSize);
+  new Uint8Array(buffer, 44).set(pcm);
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+async function renderFSK(bits, opts){
+  const { sampleRate, bitDurationMs, f0, f1, addNoise } = opts;
+  const bitDur = bitDurationMs / 1000;
+  const totalTime = bits.length * bitDur + 0.02; // tail
+  const frames = Math.ceil(totalTime * sampleRate);
+  const ctx = new OfflineAudioContext(1, frames, sampleRate);
+
+  const osc = new OscillatorNode(ctx, { type: 'sine', frequency: f0 });
+  const gain = new GainNode(ctx, { gain: 0.4 });
+  osc.connect(gain).connect(ctx.destination);
+
+  let t = 0.01; // small lead-in
+  for (let i=0; i<bits.length; i++){
+    osc.frequency.setValueAtTime(bits[i] ? f1 : f0, t);
+    t += bitDur;
+  }
+  osc.start(0);
+  osc.stop(totalTime);
+
+  if(addNoise){
+    const noise = ctx.createBuffer(1, frames, sampleRate);
+    const ch = noise.getChannelData(0);
+    for (let i=0;i<ch.length;i++) ch[i] = (Math.random()*2-1) * 0.01;
+    const nSrc = new AudioBufferSourceNode(ctx, { buffer: noise, loop:false });
+    const nGain = new GainNode(ctx, { gain: 0.6 });
+    nSrc.connect(nGain).connect(ctx.destination);
+    nSrc.start(0);
+  }
+
+  const buffer = await ctx.startRendering();
+  return buffer.getChannelData(0).slice(0); // Float32Array copy
+}
+
+function buildBitstream(flagStr){
+  // Preamble 'S13|' + length byte + UTF-8 flag
+  const pre = textToBytes('S13|');
+  const msg = textToBytes(flagStr);
+  const bytes = new Uint8Array( pre.length + 1 + msg.length );
+  bytes.set(pre, 0);
+  bytes[pre.length] = msg.length & 0xff;
+  bytes.set(msg, pre.length+1);
+  // Convert to bits
+  let bits = bytesToBits(bytes);
+  // Optional: insert sync zeros every N bits for easier visual parsing
+  bits = intersperse(bits, 0, 8*8);
+  return bits;
+}
+
+async function makeWav(flag, {sampleRate, bitDurationMs, f0, f1, addNoise}){
+  const bits = buildBitstream(flag);
+  const pcm = await renderFSK(bits, { sampleRate, bitDurationMs, f0, f1, addNoise });
+  return writeWav(pcm, sampleRate);
+}
+
+// === UI wiring ===
+const $ = (id)=>document.getElementById(id);
+
+async function generate(play=false){
+  const flag = $("flag").value;
+  const sampleRate = parseInt($("sampleRate").value,10);
+  const bitDurationMs = parseInt($("bitDuration").value,10);
+  const f0 = parseFloat($("f0").value);
+  const f1 = parseFloat($("f1").value);
+  const addNoise = generate._addNoise || false;
+  const blob = await makeWav(flag, {sampleRate, bitDurationMs, f0, f1, addNoise});
+  const url = URL.createObjectURL(blob);
+  if (play){
+    const aCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const arr = await blob.arrayBuffer();
+    const audioBuf = await aCtx.decodeAudioData(arr);
+    const src = aCtx.createBufferSource();
+    src.buffer = audioBuf; src.connect(aCtx.destination); src.start();
+  }
+  // Offer download immediately
+  const existingLink = document.querySelector('a[download]');
+  if (existingLink) existingLink.remove();
+  
+  const a = document.createElement('a');
+  a.href = url; a.download = 'section13_stego.wav';
+  a.textContent = 'Download generated WAV';
+  a.style.display = 'inline-block';
+  a.style.marginTop = '.75rem';
+  a.style.padding = '.5rem 1rem';
+  a.style.background = '#12b886';
+  a.style.color = '#031f18';
+  a.style.textDecoration = 'none';
+  a.style.borderRadius = '.5rem';
+  a.style.fontWeight = 'bold';
+  document.querySelector('.card').appendChild(a);
+}
+
+$("btnPlay").addEventListener('click', ()=>generate(true));
+$("btnWav").addEventListener('click', ()=>generate(false));
+$("btnNoise").addEventListener('click', ()=>{
+  generate._addNoise = !generate._addNoise;
+  $("btnNoise").textContent = generate._addNoise ? '🌀 Cover noise: ON' : '🌀 Add cover noise';
+});
+</script>
+</body>
+</html>

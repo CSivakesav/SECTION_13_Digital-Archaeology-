@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flag Database</title>
+    <style>
+        @keyframes evil-glow {
+            0%, 100% { text-shadow: 0 0 10px #ff0000, 0 0 20px #ff0000, 0 0 30px #ff0000; }
+            50% { text-shadow: 0 0 20px #800000, 0 0 40px #800000, 0 0 60px #800000; }
+        }
+
+        @keyframes evil-glitch {
+            0% { transform: translate(0); }
+            20% { transform: translate(-2px, 2px); filter: hue-rotate(90deg); }
+            40% { transform: translate(-2px, -2px); filter: hue-rotate(180deg); }
+            60% { transform: translate(2px, 2px); filter: hue-rotate(270deg); }
+            80% { transform: translate(2px, -2px); filter: hue-rotate(360deg); }
+            100% { transform: translate(0); }
+        }
+
+        @keyframes evil-text-cycle {
+            0%, 100% { color: #ff0000; }
+            25% { color: #800000; }
+            50% { color: #ff4444; }
+            75% { color: #cc0000; }
+        }
+
+        .evil-message {
+            position: fixed;
+            font-size: 48px;
+            font-weight: bold;
+            color: #ff0000;
+            text-transform: uppercase;
+            animation: evil-glitch 0.3s infinite;
+            z-index: 1000;
+            font-family: 'Courier New', Courier, monospace;
+            text-align: center;
+            pointer-events: none;
+            opacity: 0.9;
+            letter-spacing: 4px;
+            white-space: nowrap;
+            top: 0;
+            left: 0;
+            padding: 20px;
+            text-shadow: 0 0 10px #ff0000;
+        }
+
+        .evil-message::before,
+        .evil-message::after {
+            content: "ALL THE BEST";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            animation: evil-text-cycle 4s infinite;
+        }
+
+        .evil-message::before {
+            clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+            transform: translate(-2px, -2px);
+        }
+
+        .evil-message::after {
+            clip-path: polygon(0 45%, 100% 45%, 100% 100%, 0 100%);
+            transform: translate(2px, 2px);
+        }
+
+        body {
+            background-color: #000;
+            color: #0f0;
+            font-family: 'Courier New', Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(0, 20, 0, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #0f0;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.2);
+        }
+
+        .back-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 20, 0, 0.8);
+            border: 2px solid #0f0;
+            color: #0f0;
+            padding: 10px 20px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            text-transform: uppercase;
+            transition: all 0.3s ease;
+            z-index: 1001;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.2);
+        }
+
+        .back-button:hover {
+            background: rgba(0, 40, 0, 0.9);
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            transform: scale(1.05);
+        }
+
+        .title {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 5px #0f0;
+        }
+
+        .flag-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .flag-item {
+            background: rgba(0, 20, 0, 0.5);
+            padding: 10px;
+            border: 1px solid #0f0;
+            border-radius: 3px;
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .flag-item:hover {
+            transform: scale(1.05) rotate(1deg);
+            background: rgba(0, 40, 0, 0.7);
+            border-color: #ff0000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.3);
+            z-index: 1;
+        }
+
+        .flag-item:hover::before {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ff0000;
+            font-size: 10px;
+            opacity: 0;
+            animation: fadeIn 0.3s forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0, 20, 0, 0.5);
+            border: 1px solid #0f0;
+            color: #0f0;
+            font-family: 'Courier New', Courier, monospace;
+            margin-bottom: 20px;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.8; }
+            50% { opacity: 1; }
+            100% { opacity: 0.8; }
+        }
+
+        .flag-item {
+            animation: flicker 2s infinite;
+            animation-delay: calc(var(--delay) * 100ms);
+        }
+    </style>
+</head>
+<body>
+    <div class="evil-message">ALL THE BEST</div>
+    <a href="index.html" class="back-button">← Back to Home</a>
+    <div class="container">
+        <div class="title">Flag Database</div>
+        <input type="text" class="search-box" placeholder="Search flags..." id="searchBox">
+        <div class="flag-list" id="flagList"></div>
+    </div>
+
+    <script>
+        // DVD-style movement for evil message
+        let x = Math.random() * 200; // Start at random position
+        let y = Math.random() * 200;
+        let xSpeed = 2 + Math.random() * 2; // Random speed between 2-4
+        let ySpeed = 2 + Math.random() * 2;
+        const colors = ['#ff0000', '#ff4444', '#cc0000', '#800000'];
+        let currentColor = 0;
+        const evilMessage = document.querySelector('.evil-message');
+        
+        function moveMessage() {
+            const rect = evilMessage.getBoundingClientRect();
+            const maxX = window.innerWidth - rect.width;
+            const maxY = window.innerHeight - rect.height;
+
+            x += xSpeed;
+            y += ySpeed;
+
+            // Bounce off walls with better collision detection
+            if (x <= 0) {
+                x = 0;
+                xSpeed = Math.abs(xSpeed);
+                changeColor();
+            } else if (x >= maxX) {
+                x = maxX;
+                xSpeed = -Math.abs(xSpeed);
+                changeColor();
+            }
+            
+            if (y <= 0) {
+                y = 0;
+                ySpeed = Math.abs(ySpeed);
+                changeColor();
+            } else if (y >= maxY) {
+                y = maxY;
+                ySpeed = -Math.abs(ySpeed);
+                changeColor();
+            }
+
+            evilMessage.style.transform = `translate(${x}px, ${y}px)`;
+            requestAnimationFrame(moveMessage);
+        }
+
+        function changeColor() {
+            currentColor = (currentColor + 1) % colors.length;
+            evilMessage.style.color = colors[currentColor];
+            evilMessage.style.textShadow = `0 0 10px ${colors[currentColor]}`;
+        }
+
+        // Evil animation effects
+        function createEvilEffect() {
+            const effect = document.createElement('div');
+            effect.style.position = 'fixed';
+            effect.style.width = '100%';
+            effect.style.height = '100%';
+            effect.style.top = '0';
+            effect.style.left = '0';
+            effect.style.background = 'radial-gradient(circle at center, transparent 0%, rgba(255,0,0,0.1) 100%)';
+            effect.style.pointerEvents = 'none';
+            effect.style.zIndex = '999';
+            effect.style.animation = 'evil-glow 4s infinite';
+            document.body.appendChild(effect);
+        }
+
+        // Random glitch effect
+        function triggerGlitch() {
+            const container = document.querySelector('.container');
+            const duration = Math.random() * 100 + 50;
+            container.style.transform = `translate(${Math.random() * 4 - 2}px, ${Math.random() * 4 - 2}px) skew(${Math.random() * 4 - 2}deg)`;
+            setTimeout(() => {
+                container.style.transform = 'none';
+            }, duration);
+        }
+
+        // Handle window resize
+        function handleResize() {
+            const rect = evilMessage.getBoundingClientRect();
+            const maxX = window.innerWidth - rect.width;
+            const maxY = window.innerHeight - rect.height;
+            
+            // Keep message within bounds after resize
+            x = Math.max(0, Math.min(x, maxX));
+            y = Math.max(0, Math.min(y, maxY));
+        }
+
+        // Initialize when DOM is loaded
+        function initializeDVDAnimation() {
+            createEvilEffect();
+            setInterval(triggerGlitch, 2000);
+            window.addEventListener('resize', handleResize);
+            moveMessage();
+        }
+
+        // Start animation after DOM is loaded
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeDVDAnimation);
+        } else {
+            initializeDVDAnimation();
+        }
+    </script>
+
+    <script>
+        // Auth check
+        if (!sessionStorage.getItem('adminAuth')) {
+            window.location.href = 'admin-login.html';
+        }
+
+        // The real flag is hidden in the console
+        console.log('%cCongratulations! Here is your flag:', 'color: #0f0; font-size: 16px; font-weight: bold');
+        console.log('%cnulleec{c0ns0l3_1s_y0ur_fr13nd}', 'color: #0f0; font-size: 20px; font-weight: bold');
+
+        // Generate fake flags
+        function generateFakeFlag() {
+            const prefix = 'nulleec';
+            const chars = 'abcdefghijklmnopqrstuvwxyz0123456789_';
+            const length = Math.floor(Math.random() * 10) + 10;
+            let result = prefix + '{';
+            for (let i = 0; i < length; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result + '}';
+        }
+
+        // Generate and display flags
+        const flagList = document.getElementById('flagList');
+        const flags = Array.from({ length: 1000 }, generateFakeFlag);
+
+        function displayFlags(filterText = '') {
+            flagList.innerHTML = '';
+            flags
+                .filter(flag => flag.toLowerCase().includes(filterText.toLowerCase()))
+                .forEach((flag, index) => {
+                    const flagDiv = document.createElement('div');
+                    flagDiv.className = 'flag-item';
+                    flagDiv.style.setProperty('--delay', index % 20);
+                    flagDiv.textContent = flag;
+                    flagList.appendChild(flagDiv);
+                });
+        }
+
+        // Initial display
+        displayFlags();
+
+        // Search functionality
+        document.getElementById('searchBox').addEventListener('input', (e) => {
+            displayFlags(e.target.value);
+        });
+
+        // Add some console styling
+        console.log('%cTip: Always check the browser console when hacking!', 'color: #0f0; font-style: italic;');
+    </script>
+</body>
+</html>
